@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Game - Outdoor Activities</title>
+    <style>
+        :root {
+            --card-color: #2e7d32;
+            --card-back-color: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: #1b5e20; margin-bottom: 10px; }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(5, 150px);
+            gap: 15px;
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 150px;
+            height: 180px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border: 2px solid #fff;
+        }
+
+        /* Mặt sau (Có số thứ tự) */
+        .card-back {
+            background-color: var(--card-color);
+            color: white;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+
+        /* Mặt trước (Có hình ảnh và chữ) */
+        .card-front {
+            background-color: var(--card-back-color);
+            transform: rotateY(180deg);
+            padding: 10px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .card-front img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .card-front span {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-color);
+            word-wrap: break-word;
+            padding: 10px;
+        }
+
+        .matched {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+
+        .controls { margin-top: 20px; }
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            background-color: #1b5e20;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Outdoor Activities Memory Game</h1>
+    
+    <div class="grid-container" id="game-grid">
+        </div>
+
+    <div class="controls">
+        <button onclick="resetGame()">Làm mới trò chơi</button>
+    </div>
+
+    <script>
+        const activities = [
+            { name: "eat outside", img: "eat-outside.jpeg" },
+            { name: "get lost", img: "get-lost.jpeg" },
+            { name: "go canoeing", img: "go-canoeing.jpeg" },
+            { name: "go on a roller coaster", img: "roller-coaster.jpeg" },
+            { name: "have a picnic", img: "picnic.jpeg" },
+            { name: "make friends", img: "make-friend.jpeg" },
+            { name: "ride on a motorcycle", img: "ride-bike.jpeg" },
+            { name: "see a shooting star", img: "star.jpeg" },
+            { name: "sleep in a tent", img: "sleep.jpeg" },
+            { name: "swim in a lake", img: "swim.jpeg" }
+        ];
+
+        let cardsData = [];
+        activities.forEach(act => {
+            cardsData.push({ id: act.name, type: 'image', img: act.img });
+            cardsData.push({ id: act.name, type: 'text', text: act.name });
+        });
+        
+        let flippedCards = [];
+        let matchedCount = 0;
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function createBoard() {
+            const grid = document.getElementById('game-grid');
+            grid.innerHTML = '';
+            const shuffledCards = shuffle(cardsData);
+
+            shuffledCards.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.name = item.id;
+
+                let frontContent = item.type === 'image' 
+                    ? `<img src="${item.img}" alt="${item.id}">` 
+                    : `<span>${item.text}</span>`;
+
+                card.innerHTML = `
+                    <div class="card-face card-back">${index + 1}</div>
+                    <div class="card-face card-front">
+                        ${frontContent}
+                    </div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (flippedCards.length < 2 && !this.classList.contains('flipped')) {
+                this.classList.add('flipped');
+                flippedCards.push(this);
+
+                if (flippedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.dataset.name === card2.dataset.name) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    flippedCards = [];
+                    matchedCount += 2;
+                    if (matchedCount === cardsData.length) alert('Chúc mừng! Bạn đã hoàn thành!');
+                }, 1000);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        function resetGame() {
+            matchedCount = 0;
+            flippedCards = [];
+            createBoard();
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
